@@ -10,50 +10,77 @@ class ClaseUsuarioSeeder extends Seeder
 {
     public function run(): void
     {
-        // IDs por rol (según el orden en que los creó UserSeeder)
-        // admin = 1
-        // docentes = 2, 3, 4
-        // estudiantes = 5..14
+        // ─────────────────────────────────────
+        // SOLO DOCENTES
+        // ─────────────────────────────────────
 
-        $docentes    = User::where('rol', 'docente')->pluck('id')->toArray();
-        $estudiantes = User::where('rol', 'estudiante')->pluck('id')->toArray();
-        $clases      = Clase::all();
+        $docentes = User::where(
+            'rol',
+            'docente'
+        )->pluck('id')->toArray();
+
+        $clases = Clase::all();
 
         foreach ($clases as $clase) {
-            // Inscribir 1 docente por clase
-            $docenteId = $docentes[($clase->id - 1) % count($docentes)];
-            $clase->usuarios()->syncWithoutDetaching([
-                $docenteId => [
-                    'rol'               => 'docente',
-                    'estado_asistencia' => 'pendiente',
-                ],
-            ]);
 
-            // Inscribir todos los estudiantes a todas las clases
-            foreach ($estudiantes as $estudianteId) {
-                $clase->usuarios()->syncWithoutDetaching([
-                    $estudianteId => [
-                        'rol'               => 'estudiante',
-                        'estado_asistencia' => $this->estadoSimulado($clase->fecha),
+            // Asignar docente automáticamente
+
+            $docenteId =
+                $docentes[
+                    ($clase->id - 1)
+                    % count($docentes)
+                ];
+
+            $clase
+                ->usuarios()
+                ->syncWithoutDetaching([
+
+                    $docenteId => [
+
+                        'rol' =>
+                            'docente',
+
+                        'estado_asistencia' =>
+                            $this->estadoSimulado(
+                                $clase->fecha
+                            ),
                     ],
                 ]);
-            }
         }
     }
 
-    /**
-     * Para clases pasadas simula estado real,
-     * para clases futuras o de hoy deja pendiente
-     */
-    private function estadoSimulado(string $fecha): string
-    {
-        $esPasada = now()->toDateString() > $fecha;
-        if (!$esPasada) return 'pendiente';
+    // ─────────────────────────────────────────
+    // ESTADO SIMULADO
+    // ─────────────────────────────────────────
 
-        // Distribución realista: 75% presentes, 15% ausentes, 10% justificados
+    private function estadoSimulado(
+        string $fecha
+    ): string {
+
+        // Clases futuras o de hoy
+
+        if (
+            now()->toDateString()
+            <= $fecha
+        ) {
+
+            return 'pendiente';
+        }
+
+        // Distribución realista
+
         $rand = rand(1, 100);
-        if ($rand <= 75) return 'presente';
-        if ($rand <= 90) return 'ausente';
+
+        if ($rand <= 85) {
+
+            return 'presente';
+        }
+
+        if ($rand <= 95) {
+
+            return 'ausente';
+        }
+
         return 'justificado';
     }
 }

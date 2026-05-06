@@ -17,7 +17,7 @@ return new class extends Migration
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
 
-            $table->enum('rol', ['admin', 'docente', 'estudiante'])->default('estudiante');
+            $table->enum('rol', ['admin', 'docente'])->default('docente');
             $table->string('codigo_institucional')->nullable()->unique(); // Carnet / legajo
             $table->string('telefono', 20)->nullable();
             $table->boolean('activo')->default(true);
